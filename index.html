@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Licz z FILIPEM - Ultimate Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- ZMIENNE I RESET --- */
+        :root {
+            --bg-dark: #050510;
+            --primary: #00f2ff;   /* Cyber Cyan */
+            --secondary: #ff0055; /* Cyber Red */
+            --accent: #7000ff;    /* Cyber Purple */
+            --success: #00ff41;
+            --text-main: #ffffff;
+            --glass: rgba(16, 20, 40, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Exo 2', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- TŁO I ANIMACJE EKRANU --- */
+        .bg-grid {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background-image: 
+                linear-gradient(var(--glass-border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--glass-border) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) translateZ(-200px);
+            animation: gridMove 20s linear infinite;
+            z-index: -2;
+            opacity: 0.3;
+        }
+
+        @keyframes gridMove {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0) translateZ(-200px); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(50px) translateZ(-200px); }
+        }
+
+        /* LEDOWE RAMKI */
+        body.glow-green { animation: flashGreen 0.8s infinite alternate; }
+        body.glow-red { animation: flashRed 0.5s infinite alternate; }
+
+        @keyframes flashGreen {
+            0% { box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.1); }
+            100% { box-shadow: inset 0 0 150px rgba(0, 255, 65, 0.6); border: 2px solid var(--success); }
+        }
+        @keyframes flashRed {
+            0% { box-shadow: inset 0 0 20px rgba(255, 0, 85, 0.1); }
+            100% { box-shadow: inset 0 0 150px rgba(255, 0, 85, 0.6); border: 2px solid var(--secondary); }
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- EKRAN ŁADOWANIA (10 SEKUND) --- */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .loader-bg {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop') center/cover;
+            opacity: 0.4;
+            filter: blur(5px);
+        }
+
+        .loader-ui {
+            z-index: 2;
+            width: 60%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .loader-text {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px var(--primary);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--primary));
+            width: 0%;
+            box-shadow: 0 0 20px var(--primary);
+            transition: width 0.1s linear;
+        }
+
+        .loading-details {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            color: var(--primary);
+            font-family: 'Orbitron', monospace;
+        }
+
+        /* --- MENU GŁÓWNE (POPRAWIONE) --- */
+        #menu-screen {
+            text-align: center;
+            width: 90%;
+            max-width: 1000px;
+        }
+
+        .game-title-small {
+            font-size: 1.5rem;
+            color: var(--text-main);
+            letter-spacing: 4px;
+            margin-bottom: -10px;
+            opacity: 0.8;
+            font-weight: 300;
+        }
+
+        .game-title-big {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 6rem;
+            font-weight: 900;
+            background: linear-gradient(180deg, #fff, var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 40px rgba(0, 242, 255, 0.4);
+            margin-bottom: 50px;
+        }
+
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .level-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.05), rgba(0,0,0,0.4));
+            border: 1px solid var(--glass-border);
+            padding: 30px 20px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .level-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--primary);
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.2);
+        }
+
+        .level-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 5px;
+        }
+        .card-easy::before { background: var(--success); }
+        .card-medium::before { background: #ffd700; }
+        .card-hard::before { background: var(--secondary); }
+
+        .level-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            display: block;
+        }
+        
+        .level-desc {
+            font-size: 0.9rem;
+            color: #aaa;
+            line-height: 1.4;
+        }
+
+        /* --- GAMEPLAY --- */
+        #game-screen, #summary-screen {
+            display: none;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .panel {
+            background: rgba(10, 15, 30, 0.85);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(20px);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hud-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            font-family: 'Orbitron', monospace;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .math-problem {
+            font-size: 3rem;
+            font-weight: 700;
+            margin: 40px 0;
+            text-shadow: 0 0 15px rgba(255,255,255,0.2);
+            font-family: 'Exo 2', sans-serif;
+        }
+
+        .math-problem.small-text { font-size: 1.8rem; }
+
+        input.game-input {
+            background: rgba(0,0,0,0.3);
+            border: 2px solid #444;
+            padding: 15px;
+            font-size: 2rem;
+            color: white;
+            text-align: center;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 300px;
+            outline: none;
+            font-family: 'Orbitron', sans-serif;
+            transition: 0.3s;
+        }
+
+        input.game-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        .btn-action {
+            display: block;
+            margin: 30px auto 0;
+            padding: 15px 60px;
+            font-size: 1.2rem;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border: none;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 5px 20px rgba(112, 0, 255, 0.4);
+        }
+
+        .btn-action:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(0, 242, 255, 0.6);
+        }
+
+        .btn-next { background: linear-gradient(90deg, #11998e, #38ef7d); display: none; }
+
+        /* --- STATYSTYKI --- */
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+        .stat-circle {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid transparent;
+        }
+        .stat-val { font-size: 2.5rem; font-family: 'Orbitron'; font-weight: bold; }
+        .stat-lbl { font-size: 0.8rem; opacity: 0.7; }
+
+        .hidden { display: none !important; }
+
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/download/audio/2022/03/24/audio_3079b94061.mp3?filename=cyberpunk-city-110038.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="bg-grid"></div>
+
+    <div id="loading-screen">
+        <div class="loader-bg"></div>
+        <div class="loader-ui">
+            <div class="loader-text">Licz z FILIPEM</div>
+            <div class="progress-container">
+                <div class="progress-fill" id="progress-bar"></div>
+            </div>
+            <div class="loading-details">
+                <span id="loading-step">ŁADOWANIE...</span>
+                <span id="loading-percent">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="menu-screen">
+            <h2 class="game-title-small">Licz z</h2>
+            <h1 class="game-title-big">FILIPEM</h1>
+
+            <div class="levels-grid">
+                <div class="level-card card-easy" onclick="startGame('easy')">
+                    <span class="level-name">ŁATWY</span>
+                    <p class="level-desc">Klasy 4-6</p>
+                </div>
+                <div class="level-card card-medium" onclick="startGame('medium')">
+                    <span class="level-name">ŚREDNI</span>
+                    <p class="level-desc">Klasy 6-7</p>
+                </div>
+                <div class="level-card card-hard" onclick="startGame('hard')">
+                    <span class="level-name">TRUDNY</span>
+                    <p class="level-desc">Klasa 8 i 1 klasa szkoły ponadpodstawowej. (poziom Filipka ;))</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-screen">
+            <div class="panel">
+                <div class="hud-info">
+                    <span id="lvl-info">POZIOM: TRUDNY</span>
+                    <span id="q-info">PYTANIE: 1/30</span>
+                </div>
+
+                <div id="question-box" class="math-problem">
+                    </div>
+
+                <input type="text" id="user-input" class="game-input" placeholder="Wynik..." autocomplete="off">
+                
+                <button id="btn-check" class="btn-action" onclick="checkAnswer()">ZATWIERDŹ</button>
+                <button id="btn-next" class="btn-action btn-next" onclick="nextQuestion()">DALEJ >></button>
+            </div>
+        </div>
+
+        <div id="summary-screen">
+            <div class="panel">
+                <h2 style="font-family:'Orbitron'; font-size:3rem; margin-bottom:30px; color:var(--primary);">WYNIKI</h2>
+                
+                <div class="stats-row">
+                    <div class="stat-circle" style="border-color: var(--success); color: var(--success);">
+                        <span class="stat-val" id="final-good">0</span>
+                        <span class="stat-lbl">DOBRZE</span>
+                    </div>
+                    <div class="stat-circle" style="border-color: var(--secondary); color: var(--secondary);">
+                        <span class="stat-val" id="final-bad">0</span>
+                        <span class="stat-lbl">ŹLE</span>
+                    </div>
+                </div>
+
+                <div style="text-align: left; max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.4); padding: 15px; margin-bottom: 20px; font-size: 0.9rem;" id="review-log">
+                    </div>
+
+                <button class="btn-action" onclick="goHome()">MENU GŁÓWNE</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURACJA ---
+        const QUESTIONS_PER_ROUND = 20;
+        const POOL_SIZE = 50;
+        const LOAD_TIME_MS = 5000; // 10 sekund
+
+        let currentLevel = '';
+        let questionPool = [];
+        let currentIndex = 0;
+        let score = { good: 0, bad: 0 };
+        let historyLog = [];
+
+        // --- ŁADOWANIE (10s) ---
+        window.onload = () => {
+            const bar = document.getElementById('progress-bar');
+            const txt = document.getElementById('loading-percent');
+            const stepTxt = document.getElementById('loading-step');
+            
+            let start = Date.now();
+            
+            const steps = [
+                "ŁADOWANIE SILNIKA MATEMATYCZNEGO...",
+                "KALIBRACJA LEDÓW...",
+                "GENEROWANIE ZADAŃ ALGEBRAICZNYCH...",
+                "WCZYTYWANIE MUZYKI...",
+                "GOTOWE DO OBLICZEŃ."
+            ];
+
+            const interval = setInterval(() => {
+                let timePassed = Date.now() - start;
+                let progress = timePassed / LOAD_TIME_MS;
+
+                if (progress >= 1) {
+                    progress = 1;
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        document.getElementById('loading-screen').style.transition = "opacity 1s";
+                        document.getElementById('loading-screen').style.opacity = "0";
+                        setTimeout(() => {
+                            document.getElementById('loading-screen').style.display = "none";
+                        }, 1000);
+                    }, 500);
+                }
+
+                // UI Update
+                let pct = Math.floor(progress * 100);
+                bar.style.width = pct + "%";
+                txt.innerText = pct + "%";
+                
+                // Zmiana napisów co 20%
+                let stepIdx = Math.floor(progress * (steps.length - 1));
+                stepTxt.innerText = steps[stepIdx];
+
+            }, 50); // Płynna animacja
+
+            // Obsługa Entera
+            document.getElementById('user-input').addEventListener('keypress', (e) => {
+                if(e.key === 'Enter') {
+                    if(document.getElementById('btn-next').style.display === 'block') nextQuestion();
+                    else checkAnswer();
+                }
+            });
+        };
+
+        // --- GENERATOR ZADAŃ (LOGIKA TRUDNA: 8kl/1LO) ---
+        function generateMath(level) {
+            let q = "";
+            let a = 0;
+            
+            if (level === 'easy') {
+                const x = Math.floor(Math.random() * 400) + 50;
+                const y = Math.floor(Math.random() * 400) + 50;
+                if (Math.random() > 0.5) { q = `${x} + ${y}`; a = x + y; }
+                else { q = `${x} - ${y}`; a = x - y; }
+            } 
+            else if (level === 'medium') {
+                const type = Math.floor(Math.random() * 2);
+                if (type === 0) { // Mnożenie
+                    const x = Math.floor(Math.random() * 18) + 3;
+                    const y = Math.floor(Math.random() * 18) + 3;
+                    q = `${x} • ${y}`; a = x * y;
+                } else { // Dzielenie
+                    const res = Math.floor(Math.random() * 15) + 2;
+                    const div = Math.floor(Math.random() * 12) + 2;
+                    q = `${res * div} : ${div}`; a = res;
+                }
+            } 
+            else if (level === 'hard') {
+                // Poziom 8 klasa / 1 LO
+                const type = Math.floor(Math.random() * 6); // 6 typów zadań
+                
+                switch(type) {
+                    case 0: // Równanie liniowe: 2x - 4 = 10
+                        const x = Math.floor(Math.random() * 15) + 2; // Rozwiązanie
+                        const A = Math.floor(Math.random() * 5) + 2;  // Współczynnik
+                        const B = Math.floor(Math.random() * 20);     // Wyraz wolny
+                        const op = Math.random() > 0.5 ? '-' : '+';
+                        const res = op === '-' ? (A*x - B) : (A*x + B);
+                        q = `Oblicz x: ${A}x ${op} ${B} = ${res}`;
+                        a = x;
+                        break;
+                    
+                    case 1: // Potęgi: 2^5
+                        const base = Math.floor(Math.random() * 5) + 2;
+                        const exp = Math.floor(Math.random() * 4) + 2;
+                        // Ograniczenie żeby nie było za duże
+                        if (Math.pow(base, exp) > 1000) { q=`10^2`; a=100; } 
+                        else {
+                            q = `${base} do potęgi ${exp}`;
+                            a = Math.pow(base, exp);
+                        }
+                        break;
+
+                    case 2: // Pierwiastki (dokładne): sqrt(144)
+                        const root = Math.floor(Math.random() * 20) + 2;
+                        q = `√${root * root}`;
+                        a = root;
+                        break;
+
+                    case 3: // Logarytmy: log2(8)
+                        const logBase = Math.floor(Math.random() * 3) + 2; // 2, 3, 4
+                        const logRes = Math.floor(Math.random() * 4) + 1;  // wynik 1..4
+                        const logVal = Math.pow(logBase, logRes);
+                        q = `log${logBase}(${logVal})`; // log2(8)
+                        a = logRes;
+                        break;
+
+                    case 4: // Procenty: 20% z 50
+                        const p = (Math.floor(Math.random() * 9) + 1) * 10; // 10, 20...90
+                        const num = Math.floor(Math.random() * 20) * 10; // 0..200
+                        q = `${p}% z liczby ${num}`;
+                        a = (p/100) * num;
+                        break;
+                    
+                    case 5: // Funkcja: f(x) = 2x + 1, f(3)?
+                        const fa = Math.floor(Math.random() * 5) + 1;
+                        const fb = Math.floor(Math.random() * 10);
+                        const fx = Math.floor(Math.random() * 5);
+                        q = `f(x)=${fa}x+${fb}. Oblicz f(${fx})`;
+                        a = fa*fx + fb;
+                        break;
+                }
+            }
+
+            return { q: q, a: a };
+        }
+
+        function createPool(lvl) {
+            let arr = [];
+            for(let i=0; i<POOL_SIZE; i++) {
+                arr.push(generateMath(lvl));
+            }
+            return arr.slice(0, QUESTIONS_PER_ROUND); // Weź pierwsze 30
+        }
+
+        // --- SILNIK GRY ---
+        function startGame(lvl) {
+            // Start Muzyki (wymaga interakcji)
+            const music = document.getElementById('bg-music');
+            music.volume = 0.3; // 30% głośności
+            music.play().catch(e => console.log("Autoplay blocked usually ok after click"));
+
+            currentLevel = lvl;
+            currentIndex = 0;
+            score = { good: 0, bad: 0 };
+            historyLog = [];
+            
+            questionPool = createPool(lvl);
+
+            // Zmiana ekranu
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game-screen').style.display = 'block';
+            document.getElementById('summary-screen').style.display = 'none';
+            
+            document.getElementById('lvl-info').innerText = "POZIOM: " + (lvl === 'hard' ? "EKSPERT (LO)" : lvl.toUpperCase());
+
+            loadQuestionUI();
+        }
+
+        function loadQuestionUI() {
+            document.body.className = ''; // Reset LED
+            const data = questionPool[currentIndex];
+            
+            const qBox = document.getElementById('question-box');
+            qBox.innerText = data.q;
+            
+            // Jeśli pytanie jest długie (tekstowe), zmniejsz czcionkę
+            if (data.q.length > 15) qBox.classList.add('small-text');
+            else qBox.classList.remove('small-text');
+
+            const input = document.getElementById('user-input');
+            input.value = '';
+            input.disabled = false;
+            input.focus();
+
+            document.getElementById('btn-check').style.display = 'block';
+            document.getElementById('btn-next').style.display = 'none';
+            
+            document.getElementById('q-info').innerText = `PYTANIE: ${currentIndex + 1}/${QUESTIONS_PER_ROUND}`;
+        }
+
+        function checkAnswer() {
+            const input = document.getElementById('user-input');
+            if(input.value.trim() === '') return;
+
+            const val = parseFloat(input.value.replace(',', '.'));
+            const correct = questionPool[currentIndex].a;
+            
+            // Tolerancja błędu dla float (np. przy procentach)
+            const isCorrect = Math.abs(val - correct) < 0.1;
+
+            if(isCorrect) {
+                document.body.className = 'glow-green';
+                score.good++;
+            } else {
+                document.body.className = 'glow-red';
+                score.bad++;
+            }
+
+            historyLog.push({
+                q: questionPool[currentIndex].q,
+                user: input.value,
+                real: correct,
+                ok: isCorrect
+            });
+
+            input.disabled = true;
+            document.getElementById('btn-check').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'block';
+            document.getElementById('btn-next').focus();
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if(currentIndex < QUESTIONS_PER_ROUND) {
+                loadQuestionUI();
+            } else {
+                showSummary();
+            }
+        }
+
+        function showSummary() {
+            document.body.className = '';
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('summary-screen').style.display = 'block';
+
+            document.getElementById('final-good').innerText = score.good;
+            document.getElementById('final-bad').innerText = score.bad;
+
+            const logDiv = document.getElementById('review-log');
+            logDiv.innerHTML = '';
+            
+            historyLog.forEach((h, i) => {
+                const row = document.createElement('div');
+                row.style.borderBottom = "1px solid #444";
+                row.style.padding = "5px 0";
+                row.style.color = h.ok ? "#00ff41" : "#ff0055";
+                row.innerHTML = `${i+1}. <b>${h.q}</b> <br> Twoja: ${h.user} | Prawidłowa: ${h.real}`;
+                logDiv.appendChild(row);
+            });
+        }
+
+        function goHome() {
+            document.getElementById('summary-screen').style.display = 'none';
+            document.getElementById('menu-screen').classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
